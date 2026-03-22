@@ -30,6 +30,30 @@
       color: var(--color-ink);
       line-height: 1.45;
       padding-bottom: calc(1rem + var(--safe-bottom));
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* 避免 iOS / Android 點擊高亮與按鈕預設樣式造成色偏 */
+    button {
+      -webkit-tap-highlight-color: rgba(20, 20, 20, 0.08);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    select {
+      -webkit-tap-highlight-color: rgba(20, 20, 20, 0.08);
+    }
+
+    .industry-label {
+      margin: 0 0 0.4rem;
+      font-size: 0.88rem;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
+    }
+
+    .question-block.panel.question-error .industry-label {
+      color: #5c1010;
+      -webkit-text-fill-color: #5c1010;
     }
 
     /* Top bar — 錄影風：黃條 + 右上控制 */
@@ -54,6 +78,8 @@
       cursor: pointer;
       font-family: inherit;
       font-size: 0.85rem;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .topbar button.active { background: var(--color-accent); }
@@ -75,6 +101,8 @@
       text-transform: uppercase;
       margin: 0 0 0.5rem;
       line-height: 1.15;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .subtitle {
@@ -155,6 +183,8 @@
       text-transform: uppercase;
       margin: 0 0 1rem;
       line-height: 1.25;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .panel {
@@ -179,6 +209,8 @@
       text-transform: uppercase;
       margin: 0 0 0.65rem;
       line-height: 1.35;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .options {
@@ -198,6 +230,8 @@
       background: var(--color-surface);
       cursor: pointer;
       transition: background 0.15s, transform 0.08s;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .option-btn:hover { background: #fffef5; }
@@ -205,6 +239,8 @@
     .option-btn.selected {
       background: var(--color-accent);
       box-shadow: 2px 2px 0 var(--color-ink);
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     select.industry-select {
@@ -216,6 +252,8 @@
       border-radius: var(--radius);
       background: var(--color-surface);
       font-family: inherit;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .cta-sticky {
@@ -238,6 +276,7 @@
       border-radius: var(--radius);
       background: var(--color-ink);
       color: #fff;
+      -webkit-text-fill-color: #fff;
       cursor: pointer;
       box-shadow: var(--shadow);
       font-family: inherit;
@@ -249,7 +288,11 @@
       box-shadow: none;
     }
 
-    .btn-cta.btn-generate { background: #c62828; color: #fff; }
+    .btn-cta.btn-generate {
+      background: #c62828;
+      color: #fff;
+      -webkit-text-fill-color: #fff;
+    }
 
     .warning-box {
       font-size: 0.85rem;
@@ -266,6 +309,8 @@
       font-size: clamp(2.25rem, 9vw, 3.25rem);
       font-weight: 800;
       margin: 0.35rem 0;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .score-note {
@@ -312,10 +357,28 @@
 
     .validation-banner.visible { display: block; }
 
-    .question-block.panel.question-error {
-      border-color: #5c1a1a;
-      background: #2a1515;
-      box-shadow: 4px 4px 0 #5c1a1a;
+    /* 驗證失敗：題組區塊底色維持與一般 panel 相同，只把標題、選項、提示改深紅 */
+    .question-block.panel.question-error .question-title {
+      color: #5c1010;
+      -webkit-text-fill-color: #5c1010;
+    }
+
+    .question-block.panel.question-error .option-btn {
+      color: #5c1010;
+      -webkit-text-fill-color: #5c1010;
+      border-color: #7f1d1d;
+    }
+
+    .question-block.panel.question-error .option-btn.selected {
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
+      border-color: var(--color-ink);
+    }
+
+    .question-block.panel.question-error select.industry-select {
+      color: #5c1010;
+      -webkit-text-fill-color: #5c1010;
+      border-color: #7f1d1d;
     }
 
     .question-incomplete-hint {
@@ -323,7 +386,8 @@
       margin: 0.4rem 0 0;
       font-size: 0.82rem;
       font-weight: 700;
-      color: #8b2323;
+      color: #5c1010;
+      -webkit-text-fill-color: #5c1010;
     }
 
     .question-block.panel.question-error .question-incomplete-hint {
@@ -361,6 +425,8 @@
       font-size: 0.88rem;
       line-height: 1.45;
       margin: 0;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .hidden { display: none !important; }
@@ -733,8 +799,7 @@
 
       if (q.type === "select") {
         const lab = document.createElement("p");
-        lab.style.margin = "0 0 0.4rem";
-        lab.style.fontSize = "0.88rem";
+        lab.className = "industry-label";
         lab.textContent = t("pickIndustry");
         block.appendChild(lab);
         const sel = document.createElement("select");
