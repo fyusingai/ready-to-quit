@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>READY TO QUIT? — Flow</title>
+  <style>
+    :root {
+      --color-bg: #fff9e6;
+      --color-topbar: #f2c409;
+      --color-surface: #ffffff;
+      --color-ink: #141414;
+      --color-accent: #f2c409;
+      --color-muted: #5c5c5c;
+      --color-phase-done: #2e7d32;
+      --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+      --radius: 6px;
+      --border: 3px solid var(--color-ink);
+      --shadow: 4px 4px 0 var(--color-ink);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --tap-min: 48px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-ui);
+      background: var(--color-bg);
+      color: var(--color-ink);
+      line-height: 1.45;
+      padding-bottom: calc(1rem + var(--safe-bottom));
+    }
+
+    /* Top bar — 錄影風：黃條 + 右上控制 */
+    .topbar {
+      background: var(--color-topbar);
+      border-bottom: var(--border);
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .topbar button {
+      min-height: 40px;
+      padding: 0 0.75rem;
+      font-weight: 700;
+      border: 2px solid var(--color-ink);
+      border-radius: var(--radius);
+      background: var(--color-surface);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+
+    .topbar button.active { background: var(--color-accent); }
+    .btn-restart {
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .app {
+      max-width: 36rem;
+      margin: 0 auto;
+      padding: 1rem 1rem 0;
+    }
+
+    .title-page {
+      font-size: clamp(1.65rem, 5.5vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0 0 0.5rem;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--color-muted);
+      margin: 0 0 1.25rem;
+    }
+
+    .phase-hero {
+      text-align: center;
+      margin: 0.5rem 0 1rem;
+      font-size: 3rem;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .progress-wrap { margin-bottom: 1rem; }
+
+    .pips {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .pip {
+      width: 2rem;
+      height: 2rem;
+      border: var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-surface);
+    }
+
+    .pip.done {
+      background: var(--color-phase-done);
+      color: #fff;
+    }
+
+    .pip.current {
+      background: var(--color-accent);
+      box-shadow: var(--shadow);
+    }
+
+    .progress-bar {
+      height: 12px;
+      background: var(--color-surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--color-accent);
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 0.72rem;
+      margin-top: 0.35rem;
+      text-align: center;
+      color: var(--color-muted);
+      font-family: var(--font-mono);
+    }
+
+    .phase-heading {
+      font-size: clamp(0.95rem, 3.5vw, 1.1rem);
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin: 0 0 1rem;
+      line-height: 1.25;
+    }
+
+    .panel {
+      background: var(--color-surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow);
+    }
+
+    .question-block {
+      margin-bottom: 1.35rem;
+    }
+
+    .question-block:last-of-type { margin-bottom: 0; }
+
+    .question-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 0 0 0.65rem;
+      line-height: 1.35;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .option-btn {
+      min-height: var(--tap-min);
+      padding: 0.75rem 0.9rem;
+      text-align: left;
+      font-size: 0.92rem;
+      font-family: inherit;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--color-surface);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .option-btn:hover { background: #fffef5; }
+    .option-btn:active { transform: translate(1px, 1px); }
+    .option-btn.selected {
+      background: var(--color-accent);
+      box-shadow: 2px 2px 0 var(--color-ink);
+    }
+
+    select.industry-select {
+      width: 100%;
+      min-height: var(--tap-min);
+      padding: 0.65rem 0.85rem;
+      font-size: 0.92rem;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--color-surface);
+      font-family: inherit;
+    }
+
+    .cta-sticky {
+      position: sticky;
+      bottom: 0;
+      padding: 0.75rem 0 calc(0.75rem + var(--safe-bottom));
+      background: linear-gradient(transparent, var(--color-bg) 30%);
+      margin-top: 0.5rem;
+    }
+
+    .btn-cta {
+      width: 100%;
+      min-height: var(--tap-min);
+      padding: 0.95rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--color-ink);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      font-family: inherit;
+    }
+
+    .btn-cta:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-cta.btn-generate { background: #c62828; color: #fff; }
+
+    .warning-box {
+      font-size: 0.85rem;
+      color: var(--color-muted);
+      border: 2px solid #c62828;
+      padding: 0.85rem;
+      margin-bottom: 1rem;
+      border-radius: var(--radius);
+      background: #fff5f5;
+    }
+
+    .score-big {
+      font-family: var(--font-mono);
+      font-size: clamp(2.25rem, 9vw, 3.25rem);
+      font-weight: 800;
+      margin: 0.35rem 0;
+    }
+
+    .score-note {
+      font-size: 0.8rem;
+      color: var(--color-muted);
+      line-height: 1.5;
+      margin-top: 0.75rem;
+    }
+
+    .loading-screen {
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--color-ink);
+      border-top-color: var(--color-accent);
+      border-radius: 50%;
+      margin: 1rem auto;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner { animation: none; border-top-color: var(--color-ink); }
+      .progress-fill { transition: none; }
+    }
+
+    .validation-banner {
+      display: none;
+      background: #3d1515;
+      color: #ffc9c9;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+      border: 3px solid #5c1a1a;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .validation-banner.visible { display: block; }
+
+    .question-block.panel.question-error {
+      border-color: #5c1a1a;
+      background: #2a1515;
+      box-shadow: 4px 4px 0 #5c1a1a;
+    }
+
+    .question-incomplete-hint {
+      display: none;
+      margin: 0.4rem 0 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #8b2323;
+    }
+
+    .question-block.panel.question-error .question-incomplete-hint {
+      display: block;
+    }
+
+    .outcomes-heading {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin: 1.25rem 0 0.5rem;
+    }
+
+    .outcome-card {
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.65rem;
+      background: var(--color-surface);
+      box-shadow: 2px 2px 0 var(--color-ink);
+    }
+
+    .outcome-card .outcome-key {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--color-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .outcome-card .outcome-body {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" id="btn-lang-en" class="active" aria-pressed="true">EN</button>
+    <button type="button" id="btn-lang-zh" aria-pressed="false">中文</button>
+    <button type="button" class="btn-restart" id="btn-restart" data-i18n="restart">RESTART</button>
+  </header>
+
+  <div class="app" id="app">
+    <!-- Home -->
+    <section id="screen-home" class="screen">
+      <h1 class="title-page" data-i18n="home.title">READY TO QUIT?</h1>
+      <p class="subtitle" data-i18n="home.sub">Freedom is one spreadsheet away. That was a joke. Mostly.</p>
+      <div class="panel">
+        <button type="button" class="btn-cta" id="btn-start" data-i18n="home.cta">SHOULD I QUIT?</button>
+      </div>
+    </section>
+
+    <!-- Phase 1–4：由 JS 填入 -->
+    <section id="screen-phase" class="screen hidden">
+      <div class="phase-hero" id="phase-hero" aria-hidden="true">🧱</div>
+      <div class="progress-wrap">
+        <div class="pips" id="pips" aria-hidden="true"></div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <p class="progress-text" id="progress-text"></p>
+      </div>
+      <h2 class="phase-heading" id="phase-heading"></h2>
+      <div id="phase-validation-banner" class="validation-banner" role="alert" aria-live="assertive"></div>
+      <div id="phase-questions"></div>
+      <div class="cta-sticky">
+        <button type="button" class="btn-cta" id="btn-phase-next" disabled></button>
+      </div>
+    </section>
+
+    <!-- Loading -->
+    <section id="screen-loading" class="screen hidden loading-screen">
+      <h1 class="title-page" data-i18n="load.title">AUDIT IN PROGRESS</h1>
+      <div class="spinner" role="status" aria-live="polite"></div>
+      <p class="subtitle" id="loading-line"></p>
+    </section>
+
+    <!-- Result -->
+    <section id="screen-score" class="screen hidden">
+      <h1 class="title-page" data-i18n="score.title">YOUR SCORE</h1>
+      <p class="subtitle" data-i18n="score.sub">Use this total to map your result link.</p>
+      <div class="panel">
+        <p class="phase-label" style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-muted);margin:0;" data-i18n="score.label">TOTAL POINTS</p>
+        <p class="score-big" id="score-value">0</p>
+        <p class="score-note" id="score-range"></p>
+        <p class="score-note" data-i18n="score.rules"></p>
+        <p class="outcomes-heading" data-i18n="outcomes.heading">FOUR POSSIBLE OUTCOMES</p>
+        <div id="outcomes-list" class="outcomes-list"></div>
+        <div style="margin-top:1rem;display:flex;flex-direction:column;gap:0.6rem;">
+          <button type="button" class="btn-cta" id="btn-copy-score" data-i18n="score.copy">COPY SCORE</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+(function () {
+  const LANG = { EN: "en", ZH: "zh" };
+  let lang = LANG.EN;
+  let currentPhaseIndex = 0;
+  /** @type {Record<string, number|string|null>} questionId -> option index (0–2) or industry value string */
+  let answers = {};
+
+  const MAX_SCORE_TOTAL = 34;
+
+  const I18N = {
+    en: {
+      restart: "RESTART",
+      "home.title": "READY TO QUIT?",
+      "home.sub": "Freedom is one spreadsheet away. That was a joke. Mostly.",
+      "home.cta": "SHOULD I QUIT?",
+      "load.title": "AUDIT IN PROGRESS",
+      "score.title": "YOUR SCORE",
+      "score.sub": "Use this total to map your result link.",
+      "score.label": "TOTAL POINTS",
+      "score.rules": "Scoring: each three-choice question adds 0, 1, or 2 by option order (first, second, third). Industry is not scored.",
+      "score.copy": "COPY SCORE",
+      "loading": ["Reading your resignation draft…", "Asking your calendar if it ever takes a day off…", "Consulting a very serious rubber bath duck…"],
+      pickIndustry: "Select industry",
+      industryPlaceholder: "Choose…",
+      "validation.banner": "Some questions are still empty. Please complete them to continue.",
+      "validation.perQuestion": "Have you thought this one through?",
+      "outcomes.heading": "FOUR POSSIBLE OUTCOMES",
+      "outcome.a.key": "A · STAY FOCUSED",
+      "outcome.b.key": "B · SHORT BREAK",
+      "outcome.c.key": "C · BIGGER DREAM",
+      "outcome.d.key": "D · SOCIAL FUN"
+    },
+    zh: {
+      restart: "重新開始",
+      "home.title": "準備好離職了嗎？",
+      "home.sub": "自由離你只差一張試算表。開玩笑的。大概。",
+      "home.cta": "我該離職嗎？來測測任性指數",
+      "load.title": "稽核進行中",
+      "score.title": "你的總分",
+      "score.sub": "請用總分對應你要導向的結果連結。",
+      "score.label": "總分",
+      "score.rules": "計分：每題三選一依選項順序為 0、1、2 分（第 1、2、3 個選項）。產業題不計分。",
+      "score.copy": "複製總分",
+      "loading": ["正在讀你的離職小作文…", "正在問你的行事曆有沒有放過假…", "正在諮詢一隻非常嚴肅的橡皮鴨…"],
+      pickIndustry: "選擇產業",
+      industryPlaceholder: "請選擇…",
+      "validation.banner": "還有題目未完成，請補齊後再繼續。",
+      "validation.perQuestion": "這題沒想清楚嗎？",
+      "outcomes.heading": "四種可能結果",
+      "outcome.a.key": "A · 先穩住",
+      "outcome.b.key": "B · 短暫放風",
+      "outcome.c.key": "C · 更大劇本",
+      "outcome.d.key": "D · 社交主場"
+    }
+  };
+
+  const RESULT_OUTCOMES = [
+    {
+      body: {
+        en: "Do not romanticize quitting. You are lucky to have a job. Your desk still waits for you. Go back and be gloriously ordinary.",
+        zh: "別幫離職加濾鏡了，有份工作其實算幸運。你的桌子還在等你。回去當個快樂的凡人吧。"
+      }
+    },
+    {
+      body: {
+        en: "A short trip is fine. When you return, your inbox may look like a missing-person report—and your old seat might belong to someone new.",
+        zh: "放假可以。回來時信箱可能像失蹤人口協尋，位子也可能已經換人坐。"
+      }
+    },
+    {
+      body: {
+        en: "There is a bigger story in you than this job. Pack snacks, then chase the next chapter. YOLO means YOU ONLY LIVE ONCE!",
+        zh: "你這個人本來就有比這份工作更大的劇情。帶點零食，再去拍續集。YOLO means YOU ONLY LIVE ONCE!（白話：你只活一次。）"
+      }
+    },
+    {
+      body: {
+        en: "Maybe you are here for the people, the drama, or the free coffee. That is fair. Be the lead in your own show. If you stay mostly to make friends, that is fine too—just call it a social hobby with a desk attached.",
+        zh: "也許你是來交朋友、吃瓜、或喝免費咖啡的。合理，去當你的主角。若你留下主要是為了交新朋友，也沒問題—那就當成附贈一張桌子的社交嗜好。"
+      }
+    }
+  ];
+
+  const PHASES = [
+    {
+      num: 1,
+      title: { en: "PHASE 1: IDENTITY", zh: "第一階：身分" },
+      emoji: "🧱",
+      cta: { en: "NEXT STEP", zh: "下一步" },
+      questions: [
+        { id: "P1_Q1", title: { en: "DESCRIPTION OF LIFE STATUS", zh: "人生狀態描述" }, options: [
+          { value: "survival_mode", en: "Surviving week to week", zh: "一週一週硬撐，連載地獄還沒完沒了" },
+          { value: "stable_routine", en: "Stable but repetitive", zh: "穩定到以為人生被複製貼上" },
+          { value: "room_to_breathe", en: "Comfortably finding meaning in life", zh: "荷包還行，正在尋找人生意義" }
+        ]},
+        { id: "P1_Q2", title: { en: "CORE FAMILY STATUS", zh: "核心家庭狀態" }, options: [
+          { value: "dependents", en: "I am busy managing other people's feelings", zh: "我在伺候別人的情緒" },
+          { value: "partner_no_kids", en: "If my partner is happy, nobody else has to be unhappy", zh: "伴侶快樂，我才敢快樂" },
+          { value: "solo", en: "If I am happy, nobody else has to be unhappy", zh: "我快樂天下就太平，一人好全家好" }
+        ]},
+        { id: "P1_Q3", title: { en: "LIFE STYLE", zh: "生活風格" }, options: [
+          { value: "high_octane", en: "Busy, always on", zh: "忙到靈魂還在回訊息" },
+          { value: "balanced", en: "Balanced happy hour and real sleep", zh: "小酌跟補眠，試著找到兩邊平衡點" },
+          { value: "minimal", en: "Anytime and anywhere, I get what I want", zh: "想到就有，地點不限，理由先不談" }
+        ]},
+        { id: "P1_Q4", title: { en: "WHAT IS A MUST FOR YOU IN LIFE", zh: "人生必備是什麼" }, options: [
+          { value: "freedom_and_time", en: "Food and rest", zh: "吃飯跟躺平才是本體，其他都是多操煩" },
+          { value: "security_first", en: "Of course, traveling first", zh: "當然是先去一個新城市啊" },
+          { value: "growth_and_meaning", en: "Personal growth and meaning in life", zh: "成長啊、意義啊，人活著沒有夢想跟鹹魚有什麼分別" }
+        ]},
+        { id: "P1_Q5", title: { en: "COST OF LIVING", zh: "生活費壓力" }, options: [
+          { value: "tight", en: "As tight as my necktie", zh: "跟我的領帶一樣緊" },
+          { value: "ok_with_savings", en: "Fine as long as nobody gets sick and nothing breaks", zh: "只要沒人生病、沒東西壞就還行" },
+          { value: "comfortable_buffer", en: "I do not worry about money; someone else does that for me", zh: "錢的事我不操心，自然有人會替我操心" }
+        ]},
+        { id: "P1_Q6", title: { en: "UNDERSTANDING OF YOUR ASSETS", zh: "你對資產的了解" }, options: [
+          { value: "vague", en: "I am one hundred percent sure. I can write it line by line on a napkin, because there are not many lines", zh: "反正也沒幾行，餐巾紙上就能寫完" },
+          { value: "tracked_basic", en: "I know what I own", zh: "我大概知道自己有什麼" },
+          { value: "clear_runway", en: "I can name a few items, but someone else handles the details", zh: "說得出幾項，細節交給別人頭痛" }
+        ]}
+      ]
+    },
+    {
+      num: 2,
+      title: { en: "PHASE 2: MACRO DETECTION", zh: "第二階：大局偵測" },
+      emoji: "📉",
+      cta: { en: "DEEPER ANALYSIS", zh: "再挖深一點" },
+      questions: [
+        { id: "P2_Q1", title: { en: "OUTLOOK ON THE ECONOMY", zh: "景氣觀感" }, options: [
+          { value: "pessimistic", en: "It does not feel good out there, and my wallet agrees", zh: "滑新聞滑到覺得世界末日已到，錢包已投降" },
+          { value: "mixed", en: "I read three headlines and pick a mood for the day", zh: "看三則標題決定今天景氣好壞" },
+          { value: "optimistic", en: "My industry runs on caffeine and good feelings", zh: "我這行靠咖啡因與正能量硬撐，看起來還行" }
+        ]},
+        { id: "P2_Q2", title: { en: "FRIENDS AND FAMILY PERCEPTION", zh: "親友眼光" }, options: [
+          { value: "high", en: "If they frown, I feel I must rewrite my life plan", zh: "他們眉頭一皺，我就得重寫人生" },
+          { value: "medium", en: "Family group chat pressure keeps me awake", zh: "家族群組的已讀壓力會讓我失眠" },
+          { value: "low", en: "They stay in the audience; I hold the steering wheel 100%", zh: "他們在觀眾席，方向盤完全在我手上" }
+        ]},
+        { id: "P2_Q3", title: { en: "INDUSTRY SECTOR", zh: "產業別" }, type: "select", scored: false, options: [
+          { value: "tech", en: "Internet and technology (we ship enthusiasm)", zh: "網路／科技（我們用熱情出貨）" },
+          { value: "finance", en: "Finance (spreadsheets are my first language)", zh: "金融（試算表是我的母語）" },
+          { value: "healthcare", en: "Healthcare (real heroes, very tired heroes)", zh: "醫療照護（真英雄，也是真疲勞）" },
+          { value: "manufacturing", en: "Manufacturing (things that go clang)", zh: "製造（會鏗鏘響的那種）" },
+          { value: "retail_hospitality", en: "Retail and hospitality (smiles included)", zh: "零售／餐旅（笑容算加班費嗎）" },
+          { value: "public", en: "Public sector and education (mostly stable vibes)", zh: "公共部門／教育（穩定感氛圍組）" },
+          { value: "creative", en: "Creative work and media (the portfolio is never finished)", zh: "創意／媒體（作品集永遠差一版）" },
+          { value: "other", en: "Other (I will explain at the next family dinner)", zh: "其他（下次家族聚餐再解釋）" }
+        ]},
+        { id: "P2_Q4", title: { en: "WORK EXPERIENCE", zh: "職場資歷" }, options: [
+          { value: "early", en: "Still learning which meetings could have been an email", zh: "還在分辨哪些會議其實是一封電子郵件" },
+          { value: "mid", en: "I know the rules; I just do not always enjoy them", zh: "規則我都懂，只是不常喜歡" },
+          { value: "senior", en: "I have lived through three rebrands and twenty-one company \"pivots\"", zh: "看過三次品牌重塑與二十一次「公司轉型」" }
+        ]},
+        { id: "P2_Q5", title: { en: "HOW IS YOUR INDUSTRY OR COMPANY DOING", zh: "公司或產業狀況" }, options: [
+          { value: "struggling", en: "We call it \"strategic tightening\"", zh: "公司說「策略性緊縮」" },
+          { value: "flat", en: "Same desk, new buzzwords", zh: "同一張桌子，換一批流行語" },
+          { value: "growing", en: "Job posts still look alive", zh: "徵才啟事還有在新增" }
+        ]}
+      ]
+    },
+    {
+      num: 3,
+      title: { en: "PHASE 3: STRUCTURAL ANALYSIS", zh: "第三階：結構分析" },
+      emoji: "🏢",
+      cta: { en: "FINAL CHECK", zh: "最後檢查" },
+      questions: [
+        { id: "P3_Q1", title: { en: "LIFE WITHOUT WORK", zh: "不工作時的人生畫面" }, options: [
+          { value: "blank", en: "Blank mind, but I know every snack in the house", zh: "腦袋空白，只剩零食庫存很清晰" },
+          { value: "vague_excitement", en: "My brain is at the beach. Spreadsheets are a stranger to me", zh: "心已經在海邊，登入帳號想不起" },
+          { value: "concrete_plan", en: "I made my future plan in the shower", zh: "洗澡時已幫未來公司取好名" }
+        ]},
+        { id: "P3_Q2", title: { en: "CONFIDENCE IN YOUR IDEAL LIFE", zh: "理想生活的把握" }, options: [
+          { value: "low", en: "My plan is mostly hope and drinking water", zh: "計畫成分主要是希望與多喝水" },
+          { value: "medium", en: "My notes application is full, and I still have a dream", zh: "備忘錄很滿，夢想也有幾行" },
+          { value: "high", en: "If I quit tomorrow, the plan is ready", zh: "我明天離職的話，計畫已經準備好了" }
+        ]},
+        { id: "P3_Q3", title: { en: "RECENT THOUGHTS IN LIFE", zh: "最近心裡在想什麼" }, options: [
+          { value: "escape", en: "Mostly daydreams about disappearing without notice", zh: "多次上演「人間蒸發劇本」的橋段" },
+          { value: "tradeoffs", en: "Calmly weighing rent against my sanity", zh: "冷靜在算房租與理智哪個先爆表" },
+          { value: "momentum", en: "I want to learn AI, ride a camel, see mummies, follow BTS, watch the NBA—and too many other things to list here", zh: "想學 AI、騎駱駝、看木乃伊、追 BTS、看 NBA—想做的事多到寫不完" }
+        ]},
+        { id: "P3_Q4", title: { en: "LIVING EXPENSES REALITY", zh: "開銷現實" }, options: [
+          { value: "paycheck_to_paycheck", en: "Money shows up, then it leaves without saying goodbye", zh: "薪水來一下就走，像限時動態" },
+          { value: "small_margin", en: "Small surplus, loud anxiety", zh: "結餘薄薄一片，焦慮厚厚一疊" },
+          { value: "real_buffer", en: "I enjoy life while someone else pays the bills", zh: "我負責快樂，帳單交給別人" }
+        ]}
+      ]
+    },
+    {
+      num: 4,
+      title: { en: "PHASE 4: FUTURE ASSETS", zh: "第四階：未來籌碼" },
+      emoji: "🛡️",
+      cta: { en: "GENERATE QUIT READINESS REPORT", zh: "產生離職準備度報告" },
+      ctaClass: "btn-generate",
+      showWarning: true,
+      questions: [
+        { id: "P4_Q1", title: { en: "YOUR BIGGEST FUTURE WORRY", zh: "未來最擔心的事" }, options: [
+          { value: "money", en: "My life left only instant noodles and a calculator", zh: "泡麵和預算變成預設場景" },
+          { value: "identity", en: "Without a job title, am I just a bonus character in a video game", zh: "沒職稱的我是不是遊戲裡的加購角色，可有可無" },
+          { value: "opportunity", en: "I fear missing the right moment, the same way I fear missing a deadline", zh: "怕錯過時機，像怕錯過期限一樣慌" }
+        ]},
+        { id: "P4_Q2", title: { en: "WORST CASE PREPARATION", zh: "最糟情況的準備" }, options: [
+          { value: "none", en: "I will improvise like a comedian at an open mic night", zh: "到時候現場發揮，像開放麥即興演出" },
+          { value: "partial", en: "Three browser tabs open: hope, fear, and a spreadsheet", zh: "開三個分頁：希望、害怕、試算表" },
+          { value: "solid", en: "I have Plan B, Plan C, a rich father, rich mother, or well-off older brother as backup, and a cousin who writes code", zh: "有 Plan B、Plan C，還有富爸爸／富媽媽／有錢老哥可當靠山，以及會寫程式的親戚" }
+        ]},
+        { id: "P4_Q3", title: { en: "FIRST THING AFTER QUITTING", zh: "離職後第一件事" }, options: [
+          { value: "rest", en: "Lie flat for a week with all alerts turned off", zh: "先橫躺一週，通知全部關閉" },
+          { value: "travel", en: "Head to the airport before I know the plan", zh: "先到機場，人生方向後補" },
+          { value: "build", en: "Open the laptop, quiet the soul, start something new", zh: "開筆電、沉澱一下，開啟一個新專案" }
+        ]}
+      ]
+    }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+
+  function scrollToTop() {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+
+  function t(key) {
+    const pack = I18N[lang === LANG.EN ? "en" : "zh"];
+    return pack[key] !== undefined ? pack[key] : I18N.en[key];
+  }
+
+  function text(o) {
+    return lang === LANG.EN ? o.en : o.zh;
+  }
+
+  function applyI18nStatic() {
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      const v = t(key);
+      if (typeof v === "string") el.textContent = v;
+    });
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
+    $(id).classList.remove("hidden");
+  }
+
+  function renderPips(phaseNum) {
+    const el = $("pips");
+    el.innerHTML = "";
+    for (let p = 1; p <= 4; p++) {
+      const span = document.createElement("span");
+      span.className = "pip";
+      span.textContent = "P" + p;
+      if (p < phaseNum) span.classList.add("done");
+      if (p === phaseNum) span.classList.add("current");
+      el.appendChild(span);
+    }
+  }
+
+  function updateProgressBar(phaseNum) {
+    $("progress-fill").style.width = ((phaseNum - 1) / 4) * 100 + "%";
+  }
+
+  function phaseComplete(phase) {
+    return phase.questions.every((q) => {
+      const v = answers[q.id];
+      if (q.type === "select") return v !== undefined && v !== null && v !== "";
+      return v !== undefined && v !== null;
+    });
+  }
+
+  function renderPhase() {
+    const phase = PHASES[currentPhaseIndex];
+    const ph = phase.num;
+
+    const vb = $("phase-validation-banner");
+    vb.classList.remove("visible");
+    vb.textContent = "";
+
+    $("phase-hero").textContent = phase.emoji;
+    renderPips(ph);
+    updateProgressBar(ph);
+    $("progress-text").textContent =
+      lang === LANG.EN
+        ? "Progress · Phase " + ph + " of 4"
+        : "進度 · 第 " + ph + " 階，共 4 階";
+
+    $("phase-heading").textContent = text(phase.title);
+
+    const container = $("phase-questions");
+    container.innerHTML = "";
+
+    phase.questions.forEach((q) => {
+      const block = document.createElement("div");
+      block.className = "question-block panel";
+      block.dataset.qid = q.id;
+
+      const h = document.createElement("h3");
+      h.className = "question-title";
+      h.textContent = text(q.title);
+      block.appendChild(h);
+
+      const hint = document.createElement("p");
+      hint.className = "question-incomplete-hint";
+      hint.textContent = t("validation.perQuestion");
+      block.appendChild(hint);
+
+      if (q.type === "select") {
+        const lab = document.createElement("p");
+        lab.style.margin = "0 0 0.4rem";
+        lab.style.fontSize = "0.88rem";
+        lab.textContent = t("pickIndustry");
+        block.appendChild(lab);
+        const sel = document.createElement("select");
+        sel.className = "industry-select";
+        sel.dataset.qid = q.id;
+        const opt0 = document.createElement("option");
+        opt0.value = "";
+        opt0.textContent = t("industryPlaceholder");
+        sel.appendChild(opt0);
+        q.options.forEach((o) => {
+          const opt = document.createElement("option");
+          opt.value = o.value;
+          opt.textContent = text(o);
+          sel.appendChild(opt);
+        });
+        if (answers[q.id]) sel.value = answers[q.id];
+        sel.addEventListener("change", () => {
+          answers[q.id] = sel.value || null;
+          refreshPhaseCta();
+        });
+        block.appendChild(sel);
+      } else {
+        const wrap = document.createElement("div");
+        wrap.className = "options";
+        q.options.forEach((opt, idx) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "option-btn" + (answers[q.id] === idx ? " selected" : "");
+          b.textContent = text(opt);
+          b.addEventListener("click", () => {
+            answers[q.id] = idx;
+            renderPhase();
+          });
+          wrap.appendChild(b);
+        });
+        block.appendChild(wrap);
+      }
+      container.appendChild(block);
+    });
+
+    if (phase.showWarning) {
+      const w = document.createElement("div");
+      w.className = "warning-box";
+      w.setAttribute("data-i18n", "warn.body");
+      w.textContent =
+        lang === LANG.EN
+          ? "Pressing this button does not pay your rent. This is a mood check, not a career coach."
+          : "按下去不會幫你繳房租。這是心情盤點，不是職涯顧問。";
+      container.appendChild(w);
+    }
+
+    const btn = $("btn-phase-next");
+    btn.textContent = text(phase.cta);
+    btn.className = "btn-cta" + (phase.ctaClass ? " " + phase.ctaClass : "");
+    refreshPhaseCta();
+  }
+
+  function refreshPhaseCta() {
+    $("btn-phase-next").disabled = false;
+  }
+
+  function renderOutcomes() {
+    const el = $("outcomes-list");
+    if (!el) return;
+    el.innerHTML = "";
+    const keys = ["outcome.a.key", "outcome.b.key", "outcome.c.key", "outcome.d.key"];
+    RESULT_OUTCOMES.forEach((item, i) => {
+      const card = document.createElement("div");
+      card.className = "outcome-card";
+      const k = document.createElement("div");
+      k.className = "outcome-key";
+      k.textContent = t(keys[i]);
+      const p = document.createElement("p");
+      p.className = "outcome-body";
+      p.textContent = lang === LANG.EN ? item.body.en : item.body.zh;
+      card.appendChild(k);
+      card.appendChild(p);
+      el.appendChild(card);
+    });
+  }
+
+  function tryAdvancePhase() {
+    const phase = PHASES[currentPhaseIndex];
+    if (phaseComplete(phase)) {
+      $("phase-validation-banner").classList.remove("visible");
+      $("phase-validation-banner").textContent = "";
+      goNextPhaseInternal();
+      return;
+    }
+    const banner = $("phase-validation-banner");
+    banner.textContent = t("validation.banner");
+    banner.classList.add("visible");
+    phase.questions.forEach((q) => {
+      const filled =
+        q.type === "select"
+          ? answers[q.id] !== undefined && answers[q.id] !== null && answers[q.id] !== ""
+          : answers[q.id] !== undefined && answers[q.id] !== null;
+      const block = $("phase-questions").querySelector('[data-qid="' + q.id + '"]');
+      if (!block) return;
+      block.classList.toggle("question-error", !filled);
+    });
+    const firstBad = $("phase-questions").querySelector(".question-error");
+    if (firstBad) {
+      firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  function goNextPhaseInternal() {
+    if (currentPhaseIndex >= PHASES.length - 1) {
+      scrollToTop();
+      runLoadingThenScore();
+      return;
+    }
+    currentPhaseIndex++;
+    scrollToTop();
+    renderPhase();
+  }
+
+  function computeScore() {
+    let sum = 0;
+    PHASES.forEach((phase) => {
+      phase.questions.forEach((q) => {
+        if (q.type === "select" || q.scored === false) return;
+        const idx = answers[q.id];
+        if (typeof idx === "number") sum += idx;
+      });
+    });
+    return sum;
+  }
+
+  function runLoadingThenScore() {
+    scrollToTop();
+    showScreen("screen-loading");
+    const lines = t("loading");
+    const arr = Array.isArray(lines) ? lines : I18N.en.loading;
+    let i = 0;
+    $("loading-line").textContent = arr[0];
+    const tick = setInterval(() => {
+      i = (i + 1) % arr.length;
+      $("loading-line").textContent = arr[i];
+    }, 700);
+    setTimeout(() => {
+      clearInterval(tick);
+      const total = computeScore();
+      $("score-value").textContent = String(total);
+      $("score-range").textContent =
+        lang === LANG.EN
+          ? "Range for scored questions: 0 to " + MAX_SCORE_TOTAL + "."
+          : "計分題總分範圍：0～" + MAX_SCORE_TOTAL + "。";
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("score", String(total));
+        window.history.replaceState({}, "", url.toString());
+      } catch (e) {}
+      scrollToTop();
+      showScreen("screen-score");
+      renderOutcomes();
+      applyI18nStatic();
+    }, 2400);
+  }
+
+  function fullRestart() {
+    currentPhaseIndex = 0;
+    answers = {};
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("score");
+      window.history.replaceState({}, "", url.toString());
+    } catch (e) {}
+    scrollToTop();
+    showScreen("screen-home");
+    applyI18nStatic();
+  }
+
+  $("btn-lang-en").addEventListener("click", () => {
+    lang = LANG.EN;
+    $("btn-lang-en").classList.add("active");
+    $("btn-lang-zh").classList.remove("active");
+    syncLangUi();
+  });
+  $("btn-lang-zh").addEventListener("click", () => {
+    lang = LANG.ZH;
+    $("btn-lang-zh").classList.add("active");
+    $("btn-lang-en").classList.remove("active");
+    syncLangUi();
+  });
+
+  function syncLangUi() {
+    $("btn-lang-en").setAttribute("aria-pressed", lang === LANG.EN);
+    $("btn-lang-zh").setAttribute("aria-pressed", lang === LANG.ZH);
+    applyI18nStatic();
+    if (!$("screen-home").classList.contains("hidden")) return;
+    if (!$("screen-phase").classList.contains("hidden")) renderPhase();
+    if (!$("screen-loading").classList.contains("hidden")) {
+      const lines = t("loading");
+      $("loading-line").textContent = (Array.isArray(lines) ? lines : I18N.en.loading)[0];
+    }
+    if (!$("screen-score").classList.contains("hidden")) {
+      renderOutcomes();
+      $("score-range").textContent =
+        lang === LANG.EN
+          ? "Range for scored questions: 0 to " + MAX_SCORE_TOTAL + "."
+          : "計分題總分範圍：0～" + MAX_SCORE_TOTAL + "。";
+    }
+  }
+
+  $("btn-restart").addEventListener("click", () => {
+    if (confirm(lang === LANG.EN ? "Start over? All answers will be cleared." : "要重新開始嗎？已填答案會清除。")) fullRestart();
+  });
+
+  $("btn-start").addEventListener("click", () => {
+    currentPhaseIndex = 0;
+    answers = {};
+    showScreen("screen-phase");
+    scrollToTop();
+    renderPhase();
+  });
+
+  $("btn-phase-next").addEventListener("click", tryAdvancePhase);
+
+  $("btn-copy-score").addEventListener("click", async () => {
+    const val = $("score-value").textContent;
+    try {
+      await navigator.clipboard.writeText(val);
+    } catch (e) {
+      prompt(lang === LANG.EN ? "Copy score:" : "複製總分：", val);
+    }
+  });
+
+  applyI18nStatic();
+})();
+  </script>
+</body>
+</html>
