@@ -5,6 +5,12 @@
 
 此資料夾與上層 `04-Lifecorp` 其他專案分開，只放本測驗要上線的檔案。
 
+### 本機目前已設定（助理已代處理）
+
+- 已在 `ready-to-quit` 目錄 **`git init`** 並完成初始 **commit**。
+- 已設定 **`origin`**：`https://github.com/fyusingai/ready-to-quit.git`  
+- **尚缺一步**：GitHub 上必須先存在 **`fyusingai/ready-to-quit`** 這個**空倉庫**，本機才能 `git push` 成功（否則會出現 `Repository not found`）。
+
 ---
 
 ## 資料夾裡有什麼
@@ -45,26 +51,28 @@ cp ../ready-to-quit-flow.html ./index.html
 
 ## 三、把本資料夾推上 GitHub（第一次）
 
-在終端機執行（路徑已寫成你的專案位置）：
+**請先完成上一節「在 GitHub 建立空倉庫」**，再執行推送。
+
+在終端機執行：
 
 ```bash
 cd /Users/phoneyi/Documents/projects/04-Lifecorp/ready-to-quit
-
-git init
-git add index.html ready-to-quit-flow.html .gitignore DEPLOY.md
-git commit -m "Initial: Ready to Quit static site"
-
-git branch -M main
-git remote add origin https://github.com/fyusingai/ready-to-quit.git
 git push -u origin main
 ```
 
-若 `git remote` 報錯說 origin 已存在，改用：
+若你從未在本機加過 `origin`（或網址錯了），再補：
 
 ```bash
-git remote set-url origin https://github.com/fyusingai/ready-to-quit.git
+cd /Users/phoneyi/Documents/projects/04-Lifecorp/ready-to-quit
+git remote remove origin 2>/dev/null
+git remote add origin https://github.com/fyusingai/ready-to-quit.git
+git branch -M main
 git push -u origin main
 ```
+
+若 `git push` 出現 **`Repository not found`**：代表 GitHub 上還沒有 `ready-to-quit` 這個 repo，或名稱／帳號打錯。請到 GitHub 建立**同名**空倉庫後再推一次。
+
+推送時若要求登入，請用 **Personal Access Token**（HTTPS）或 **SSH**／**GitHub Desktop**。
 
 推送時若要求登入，請用 **Personal Access Token** 或 **GitHub CLI**（`gh auth login`）。
 
@@ -72,9 +80,12 @@ git push -u origin main
 
 ## 四、Vercel 匯入專案並固定網址
 
-1. Vercel Dashboard → **Add New…** → **Project**。
-2. **Import** 倉庫 **`fyusingai/ready-to-quit`**。  
-   - 若看不到，到 **GitHub → Settings → Applications → Vercel**，調整可存取的 repository。
+（你已啟用 Vercel 並關聯 GitHub 時，從這裡接續即可。）
+
+1. 打開 **https://vercel.com/dashboard** → **Add New…** → **Project**。
+2. **Import Git Repository** 列表裡找到 **`fyusingai/ready-to-quit`**，點 **Import**。  
+   - 若列表沒有：點 **Adjust GitHub App Permissions** 或 **Configure GitHub App**，勾選該倉庫（或 **All repositories**），儲存後重新整理頁面。
+   - **前提**：上一節 `git push` 已成功，GitHub 上看得到程式碼。
 3. 設定頁請確認：
    - **Framework Preset**：**Other**
    - **Root Directory**：`./`（不要指到子資料夾）
