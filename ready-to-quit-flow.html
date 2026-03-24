@@ -320,6 +320,12 @@
       margin-top: 0.75rem;
     }
 
+    .score-band-line {
+      font-weight: 700;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
+    }
+
     .loading-screen {
       text-align: center;
       padding: 2rem 1rem;
@@ -414,11 +420,23 @@
 
     .outcome-card .outcome-key {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 2.1rem;
       font-weight: 800;
-      letter-spacing: 0.08em;
-      color: var(--color-muted);
-      margin-bottom: 0.35rem;
+      letter-spacing: 0.06em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .outcome-card.outcome-card--your-band {
+      background: var(--color-accent);
+      box-shadow: var(--shadow);
+    }
+
+    .outcome-card.outcome-card--your-band .outcome-key {
+      color: var(--color-ink);
+      -webkit-text-fill-color: var(--color-ink);
     }
 
     .outcome-card .outcome-body {
@@ -427,6 +445,45 @@
       margin: 0;
       color: var(--color-ink);
       -webkit-text-fill-color: var(--color-ink);
+    }
+
+    .outcome-card.outcome-card--label-only {
+      padding: 0.65rem 1rem;
+    }
+
+    .outcome-card.outcome-card--label-only .outcome-key {
+      margin-bottom: 0;
+    }
+
+    /* 像素風 GIF（參考 Still Hired 式粗框） */
+    .pixel-hero-wrap,
+    .pixel-score-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 0 0 1rem;
+    }
+
+    .pixel-score-wrap {
+      margin-bottom: 1.1rem;
+    }
+
+    .pixel-score-wrap.hidden {
+      display: none;
+    }
+
+    .pixel-gif {
+      display: block;
+      width: 100%;
+      max-width: min(100%, 20.5rem);
+      height: auto;
+      aspect-ratio: 52 / 40;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      background: var(--color-surface);
     }
 
     .hidden { display: none !important; }
@@ -444,6 +501,17 @@
     <section id="screen-home" class="screen">
       <h1 class="title-page" data-i18n="home.title">READY TO QUIT?</h1>
       <p class="subtitle" data-i18n="home.sub">Freedom is one spreadsheet away. That was a joke. Mostly.</p>
+      <div class="pixel-hero-wrap" aria-hidden="true">
+        <img
+          class="pixel-gif"
+          src="assets/pixel/home-ocean.gif"
+          width="312"
+          height="240"
+          alt=""
+          decoding="async"
+          fetchpriority="high"
+        />
+      </div>
       <div class="panel">
         <button type="button" class="btn-cta" id="btn-start" data-i18n="home.cta">SHOULD I QUIT?</button>
       </div>
@@ -477,10 +545,20 @@
       <h1 class="title-page" data-i18n="score.title">YOUR SCORE</h1>
       <p class="subtitle" data-i18n="score.sub">Use this total to map your result link.</p>
       <div class="panel">
+        <div id="score-pixel-wrap" class="pixel-score-wrap hidden" aria-hidden="true">
+          <img
+            id="score-pixel-gif"
+            class="pixel-gif"
+            src=""
+            width="312"
+            height="240"
+            alt=""
+            decoding="async"
+          />
+        </div>
         <p class="phase-label" style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-muted);margin:0;" data-i18n="score.label">TOTAL POINTS</p>
         <p class="score-big" id="score-value">0</p>
-        <p class="score-note" id="score-range"></p>
-        <p class="score-note" data-i18n="score.rules"></p>
+        <p class="score-note score-band-line" id="score-band-line"></p>
         <p class="outcomes-heading" data-i18n="outcomes.heading">FOUR POSSIBLE OUTCOMES</p>
         <div id="outcomes-list" class="outcomes-list"></div>
         <div style="margin-top:1rem;display:flex;flex-direction:column;gap:0.6rem;">
@@ -497,8 +575,31 @@
   let currentPhaseIndex = 0;
   /** @type {Record<string, number|string|null>} questionId -> option index (0–2) or industry value string */
   let answers = {};
+  let lastScoreTotal = null;
+  /** @type {number|null} 0–3 → A–D */
+  let lastBandIndex = null;
 
   const MAX_SCORE_TOTAL = 34;
+
+  /** 與 HTML 同層：ready-to-quit/index.html 或專案根 ready-to-quit-flow.html 皆使用 assets/pixel/ */
+  const PIXEL_GIFS = {
+    home: "assets/pixel/home-ocean.gif",
+    results: [
+      "assets/pixel/result-a-desk.gif",
+      "assets/pixel/result-b-tv.gif",
+      "assets/pixel/result-c-envelope.gif",
+      "assets/pixel/result-d-social.gif",
+    ],
+  };
+
+  /** @param {number} total raw score sum */
+  function bandIndexFromScore(total) {
+    const ratio = MAX_SCORE_TOTAL > 0 ? total / MAX_SCORE_TOTAL : 0;
+    if (ratio < 0.1) return 0;
+    if (ratio < 0.3) return 1;
+    if (ratio < 0.6) return 2;
+    return 3;
+  }
 
   const I18N = {
     en: {
@@ -510,7 +611,7 @@
       "score.title": "YOUR SCORE",
       "score.sub": "Use this total to map your result link.",
       "score.label": "TOTAL POINTS",
-      "score.rules": "Scoring: each three-choice question adds 0, 1, or 2 by option order (first, second, third). Industry is not scored.",
+      "score.bandPrefix": "Your band",
       "score.copy": "COPY SCORE",
       "loading": ["Reading your resignation draft…", "Asking your calendar if it ever takes a day off…", "Consulting a very serious rubber bath duck…"],
       pickIndustry: "Select industry",
@@ -526,13 +627,13 @@
     zh: {
       restart: "重新開始",
       "home.title": "準備好離職了嗎？",
-      "home.sub": "自由離你只差一張試算表。開玩笑的。大概。",
-      "home.cta": "我該離職嗎？來測測任性指數",
+      "home.sub": "自由離你只差一張申請表，要送出了嗎？",
+      "home.cta": "我該離職嗎？快來測測你的任性指數",
       "load.title": "稽核進行中",
-      "score.title": "你的總分",
-      "score.sub": "請用總分對應你要導向的結果連結。",
+      "score.title": "離職準備度快照",
+      "score.sub": "僅供娛樂與自省。非財務、法律或心理諮詢建議。",
       "score.label": "總分",
-      "score.rules": "計分：每題三選一依選項順序為 0、1、2 分（第 1、2、3 個選項）。產業題不計分。",
+      "score.bandPrefix": "你的組別",
       "score.copy": "複製總分",
       "loading": ["正在讀你的離職小作文…", "正在問你的行事曆有沒有放過假…", "正在諮詢一隻非常嚴肅的橡皮鴨…"],
       pickIndustry: "選擇產業",
@@ -542,7 +643,7 @@
       "outcomes.heading": "四種可能結果",
       "outcome.a.key": "A · 先穩住",
       "outcome.b.key": "B · 短暫放風",
-      "outcome.c.key": "C · 更大劇本",
+      "outcome.c.key": "C · 去追夢吧",
       "outcome.d.key": "D · 社交主場"
     }
   };
@@ -551,25 +652,25 @@
     {
       body: {
         en: "Do not romanticize quitting. You are lucky to have a job. Your desk still waits for you. Go back and be gloriously ordinary.",
-        zh: "別幫離職加濾鏡了，有份工作其實算幸運。你的桌子還在等你。回去當個快樂的凡人吧。"
+        zh: "想離職？別傻了！有份工作其實算幸運。你的桌子還在等你，傻人有傻福～"
       }
     },
     {
       body: {
         en: "A short trip is fine. When you return, your inbox may look like a missing-person report—and your old seat might belong to someone new.",
-        zh: "放假可以。回來時信箱可能像失蹤人口協尋，位子也可能已經換人坐。"
+        zh: "偶而放個假有益健康，但放太久回來時可能會無法登入系統，位子也可能已經換人坐，想清楚再行動～"
       }
     },
     {
       body: {
         en: "There is a bigger story in you than this job. Pack snacks, then chase the next chapter. YOLO means YOU ONLY LIVE ONCE!",
-        zh: "你這個人本來就有比這份工作更大的劇情。帶點零食，再去拍續集。YOLO means YOU ONLY LIVE ONCE!（白話：你只活一次。）"
+        zh: "你這個人本來就有比這份工作更大的魄力，準備好零食去拍續集。YOLO 的意思是 YOU ONLY LIVE ONCE! 你只活一次，好好追隨屬於你的人生吧！"
       }
     },
     {
       body: {
         en: "Maybe you are here for the people, the drama, or the free coffee. That is fair. Be the lead in your own show. If you stay mostly to make friends, that is fine too—just call it a social hobby with a desk attached.",
-        zh: "也許你是來交朋友、吃瓜、或喝免費咖啡的。合理，去當你的主角。若你留下主要是為了交新朋友，也沒問題—那就當成附贈一張桌子的社交嗜好。"
+        zh: "也許你是來交朋友、吃瓜、或喝免費咖啡的。這都合理。去當你的主角。若你留下主要是為了交新朋友，也沒問題 — 這個測試不是為你準備的，你留或不留在這裡是自己選的，隨心所欲吧！"
       }
     }
   ];
@@ -581,33 +682,33 @@
       emoji: "🧱",
       cta: { en: "NEXT STEP", zh: "下一步" },
       questions: [
-        { id: "P1_Q1", title: { en: "DESCRIPTION OF LIFE STATUS", zh: "人生狀態描述" }, options: [
+        { id: "P1_Q1", title: { en: "DESCRIPTION OF LIFE STATUS", zh: "人生目前像哪一種連載" }, options: [
           { value: "survival_mode", en: "Surviving week to week", zh: "一週一週硬撐，連載地獄還沒完沒了" },
-          { value: "stable_routine", en: "Stable but repetitive", zh: "穩定到以為人生被複製貼上" },
+          { value: "stable_routine", en: "Stable but repetitive", zh: "穩定到以為人生是被複製貼上" },
           { value: "room_to_breathe", en: "Comfortably finding meaning in life", zh: "荷包還行，正在尋找人生意義" }
         ]},
-        { id: "P1_Q2", title: { en: "CORE FAMILY STATUS", zh: "核心家庭狀態" }, options: [
+        { id: "P1_Q2", title: { en: "CORE FAMILY STATUS", zh: "誰的快樂在當家" }, options: [
           { value: "dependents", en: "I am busy managing other people's feelings", zh: "我在伺候別人的情緒" },
-          { value: "partner_no_kids", en: "If my partner is happy, nobody else has to be unhappy", zh: "伴侶快樂，我才敢快樂" },
-          { value: "solo", en: "If I am happy, nobody else has to be unhappy", zh: "我快樂天下就太平，一人好全家好" }
+          { value: "partner_no_kids", en: "If my partner is happy, nobody else has to be unhappy", zh: "伴侶快樂，我才會快樂" },
+          { value: "solo", en: "If I am happy, nobody else has to be unhappy", zh: "我開心天下就太平，一人好全家好" }
         ]},
-        { id: "P1_Q3", title: { en: "LIFE STYLE", zh: "生活風格" }, options: [
-          { value: "high_octane", en: "Busy, always on", zh: "忙到靈魂還在回訊息" },
-          { value: "balanced", en: "Balanced happy hour and real sleep", zh: "小酌跟補眠，試著找到兩邊平衡點" },
+        { id: "P1_Q3", title: { en: "LIFE STYLE", zh: "生活節奏怎麼拿捏" }, options: [
+          { value: "high_octane", en: "Busy, always on", zh: "忙到連靈魂都在回訊息" },
+          { value: "balanced", en: "Balanced happy hour and real sleep", zh: "小酌跟補眠我都想要，試著找到兩邊平衡點" },
           { value: "minimal", en: "Anytime and anywhere, I get what I want", zh: "想到就有，地點不限，理由先不談" }
         ]},
-        { id: "P1_Q4", title: { en: "WHAT IS A MUST FOR YOU IN LIFE", zh: "人生必備是什麼" }, options: [
-          { value: "freedom_and_time", en: "Food and rest", zh: "吃飯跟躺平才是本體，其他都是多操煩" },
-          { value: "security_first", en: "Of course, traveling first", zh: "當然是先去一個新城市啊" },
-          { value: "growth_and_meaning", en: "Personal growth and meaning in life", zh: "成長啊、意義啊，人活著沒有夢想跟鹹魚有什麼分別" }
+        { id: "P1_Q4", title: { en: "WHAT IS A MUST FOR YOU IN LIFE", zh: "分析人生必備品" }, options: [
+          { value: "freedom_and_time", en: "Food and rest", zh: "吃飯跟躺平才是本質，其他都是多煩惱，根本談不上" },
+          { value: "security_first", en: "Of course, traveling first", zh: "當然是旅行第一啊" },
+          { value: "growth_and_meaning", en: "Personal growth and meaning in life", zh: "成長啊、意義啊，人活著沒有夢想跟鹹魚有什麼分別？！" }
         ]},
-        { id: "P1_Q5", title: { en: "COST OF LIVING", zh: "生活費壓力" }, options: [
-          { value: "tight", en: "As tight as my necktie", zh: "跟我的領帶一樣緊" },
-          { value: "ok_with_savings", en: "Fine as long as nobody gets sick and nothing breaks", zh: "只要沒人生病、沒東西壞就還行" },
+        { id: "P1_Q5", title: { en: "COST OF LIVING", zh: "錢包是誰在操心" }, options: [
+          { value: "tight", en: "As tight as my necktie", zh: "跟我的腰帶一樣緊" },
+          { value: "ok_with_savings", en: "Fine as long as nobody gets sick and nothing breaks", zh: "只要沒人生病、沒東西壞就還過得去" },
           { value: "comfortable_buffer", en: "I do not worry about money; someone else does that for me", zh: "錢的事我不操心，自然有人會替我操心" }
         ]},
-        { id: "P1_Q6", title: { en: "UNDERSTANDING OF YOUR ASSETS", zh: "你對資產的了解" }, options: [
-          { value: "vague", en: "I am one hundred percent sure. I can write it line by line on a napkin, because there are not many lines", zh: "反正也沒幾行，餐巾紙上就能寫完" },
+        { id: "P1_Q6", title: { en: "UNDERSTANDING OF YOUR ASSETS", zh: "家底有多深" }, options: [
+          { value: "vague", en: "I am one hundred percent sure. I can write it line by line on a napkin, because there are not many lines", zh: "反正也沒幾行，餐巾紙上就能列下來" },
           { value: "tracked_basic", en: "I know what I own", zh: "我大概知道自己有什麼" },
           { value: "clear_runway", en: "I can name a few items, but someone else handles the details", zh: "說得出幾項，細節交給別人頭痛" }
         ]}
@@ -619,17 +720,17 @@
       emoji: "📉",
       cta: { en: "DEEPER ANALYSIS", zh: "再挖深一點" },
       questions: [
-        { id: "P2_Q1", title: { en: "OUTLOOK ON THE ECONOMY", zh: "景氣觀感" }, options: [
-          { value: "pessimistic", en: "It does not feel good out there, and my wallet agrees", zh: "滑新聞滑到覺得世界末日已到，錢包已投降" },
-          { value: "mixed", en: "I read three headlines and pick a mood for the day", zh: "看三則標題決定今天景氣好壞" },
-          { value: "optimistic", en: "My industry runs on caffeine and good feelings", zh: "我這行靠咖啡因與正能量硬撐，看起來還行" }
+        { id: "P2_Q1", title: { en: "OUTLOOK ON THE ECONOMY", zh: "景氣預測" }, options: [
+          { value: "pessimistic", en: "It does not feel good out there, and my wallet agrees", zh: "滑新聞覺得世界末日已到，物價高漲，錢包投降" },
+          { value: "mixed", en: "I read three headlines and pick a mood for the day", zh: "經濟哪能掌控？看三則標題決定今天景氣好壞" },
+          { value: "optimistic", en: "My industry runs on caffeine and good feelings", zh: "不管景氣好不好，我這行正起飛，看起來直衝雲霄" }
         ]},
-        { id: "P2_Q2", title: { en: "FRIENDS AND FAMILY PERCEPTION", zh: "親友眼光" }, options: [
-          { value: "high", en: "If they frown, I feel I must rewrite my life plan", zh: "他們眉頭一皺，我就得重寫人生" },
-          { value: "medium", en: "Family group chat pressure keeps me awake", zh: "家族群組的已讀壓力會讓我失眠" },
-          { value: "low", en: "They stay in the audience; I hold the steering wheel 100%", zh: "他們在觀眾席，方向盤完全在我手上" }
+        { id: "P2_Q2", title: { en: "FRIENDS AND FAMILY PERCEPTION", zh: "親友看法在你腦中佔多少空間" }, options: [
+          { value: "high", en: "If they frown, I feel I must rewrite my life plan", zh: "他們眉頭一皺，我就得調整人生選項" },
+          { value: "medium", en: "Family group chat pressure keeps me awake", zh: "家族群組人多嘴雜，已讀壓力會讓我失眠" },
+          { value: "low", en: "They stay in the audience; I hold the steering wheel 100%", zh: "他們只能待在觀眾席，方向盤在我手上，由我全權掌控" }
         ]},
-        { id: "P2_Q3", title: { en: "INDUSTRY SECTOR", zh: "產業別" }, type: "select", scored: false, options: [
+        { id: "P2_Q3", title: { en: "INDUSTRY SECTOR", zh: "在哪高就" }, type: "select", scored: false, options: [
           { value: "tech", en: "Internet and technology (we ship enthusiasm)", zh: "網路／科技（我們用熱情出貨）" },
           { value: "finance", en: "Finance (spreadsheets are my first language)", zh: "金融（試算表是我的母語）" },
           { value: "healthcare", en: "Healthcare (real heroes, very tired heroes)", zh: "醫療照護（真英雄，也是真疲勞）" },
@@ -640,14 +741,14 @@
           { value: "other", en: "Other (I will explain at the next family dinner)", zh: "其他（下次家族聚餐再解釋）" }
         ]},
         { id: "P2_Q4", title: { en: "WORK EXPERIENCE", zh: "職場資歷" }, options: [
-          { value: "early", en: "Still learning which meetings could have been an email", zh: "還在分辨哪些會議其實是一封電子郵件" },
-          { value: "mid", en: "I know the rules; I just do not always enjoy them", zh: "規則我都懂，只是不常喜歡" },
-          { value: "senior", en: "I have lived through three rebrands and twenty-one company \"pivots\"", zh: "看過三次品牌重塑與二十一次「公司轉型」" }
+          { value: "early", en: "Still learning which meetings could have been an email", zh: "還在分辨哪些是會議邀請，哪些是電子郵件" },
+          { value: "mid", en: "I know the rules; I just do not always enjoy them", zh: "規則我都懂，只是我不喜歡" },
+          { value: "senior", en: "I have lived through three rebrands and twenty-one company \"pivots\"", zh: "參與過三次品牌重塑專案與二十一次「公司轉型」計畫" }
         ]},
-        { id: "P2_Q5", title: { en: "HOW IS YOUR INDUSTRY OR COMPANY DOING", zh: "公司或產業狀況" }, options: [
-          { value: "struggling", en: "We call it \"strategic tightening\"", zh: "公司說「策略性緊縮」" },
-          { value: "flat", en: "Same desk, new buzzwords", zh: "同一張桌子，換一批流行語" },
-          { value: "growing", en: "Job posts still look alive", zh: "徵才啟事還有在新增" }
+        { id: "P2_Q5", title: { en: "HOW IS YOUR INDUSTRY OR COMPANY DOING", zh: "你對公司／產業的體感" }, options: [
+          { value: "struggling", en: "We call it \"strategic tightening\"", zh: "公司常說「策略性緊縮」" },
+          { value: "flat", en: "Same desk, new buzzwords", zh: "我一直坐在同個位置，只是換了幾檔廣告詞" },
+          { value: "growing", en: "Job posts still look alive", zh: "徵才啟事還有在持續新增，看起來市場上漲" }
         ]}
       ]
     },
@@ -657,25 +758,25 @@
       emoji: "🏢",
       cta: { en: "FINAL CHECK", zh: "最後檢查" },
       questions: [
-        { id: "P3_Q1", title: { en: "LIFE WITHOUT WORK", zh: "不工作時的人生畫面" }, options: [
-          { value: "blank", en: "Blank mind, but I know every snack in the house", zh: "腦袋空白，只剩零食庫存很清晰" },
-          { value: "vague_excitement", en: "My brain is at the beach. Spreadsheets are a stranger to me", zh: "心已經在海邊，登入帳號想不起" },
-          { value: "concrete_plan", en: "I made my future plan in the shower", zh: "洗澡時已幫未來公司取好名" }
+        { id: "P3_Q1", title: { en: "LIFE WITHOUT WORK", zh: "不上班時腦內小劇場播哪齣" }, options: [
+          { value: "blank", en: "Blank mind, but I know every snack in the house", zh: "腦袋完全空白，只剩能記得零食放在哪裡" },
+          { value: "vague_excitement", en: "My brain is at the beach. Spreadsheets are a stranger to me", zh: "心早已經在海邊，登入帳號密碼完全想不起" },
+          { value: "concrete_plan", en: "I made my future plan in the shower", zh: "洗澡時已幫未來公司取好名，我的計劃蓄勢待發" }
         ]},
-        { id: "P3_Q2", title: { en: "CONFIDENCE IN YOUR IDEAL LIFE", zh: "理想生活的把握" }, options: [
-          { value: "low", en: "My plan is mostly hope and drinking water", zh: "計畫成分主要是希望與多喝水" },
-          { value: "medium", en: "My notes application is full, and I still have a dream", zh: "備忘錄很滿，夢想也有幾行" },
-          { value: "high", en: "If I quit tomorrow, the plan is ready", zh: "我明天離職的話，計畫已經準備好了" }
+        { id: "P3_Q2", title: { en: "CONFIDENCE IN YOUR IDEAL LIFE", zh: "為理想人生做了什麼準備" }, options: [
+          { value: "low", en: "My plan is mostly hope and drinking water", zh: "我的計畫主要是充滿希望與多喝水保持身體健康" },
+          { value: "medium", en: "My notes application is full, and I still have a dream", zh: "備忘錄很滿，夢想也有記錄了幾行" },
+          { value: "high", en: "If I quit tomorrow, the plan is ready", zh: "如果能明天離職，我的計畫已經準備好了" }
         ]},
-        { id: "P3_Q3", title: { en: "RECENT THOUGHTS IN LIFE", zh: "最近心裡在想什麼" }, options: [
-          { value: "escape", en: "Mostly daydreams about disappearing without notice", zh: "多次上演「人間蒸發劇本」的橋段" },
-          { value: "tradeoffs", en: "Calmly weighing rent against my sanity", zh: "冷靜在算房租與理智哪個先爆表" },
+        { id: "P3_Q3", title: { en: "RECENT THOUGHTS IN LIFE", zh: "最近腦內旁白有哪些" }, options: [
+          { value: "escape", en: "Mostly daydreams about disappearing without notice", zh: "腦中多次上演「人間蒸發」的橋段" },
+          { value: "tradeoffs", en: "Calmly weighing rent against my sanity", zh: "冷靜在算房租與旅行預算哪個先報表" },
           { value: "momentum", en: "I want to learn AI, ride a camel, see mummies, follow BTS, watch the NBA—and too many other things to list here", zh: "想學 AI、騎駱駝、看木乃伊、追 BTS、看 NBA—想做的事多到寫不完" }
         ]},
-        { id: "P3_Q4", title: { en: "LIVING EXPENSES REALITY", zh: "開銷現實" }, options: [
-          { value: "paycheck_to_paycheck", en: "Money shows up, then it leaves without saying goodbye", zh: "薪水來一下就走，像限時動態" },
+        { id: "P3_Q4", title: { en: "LIVING EXPENSES REALITY", zh: "錢流出去的速度與心情" }, options: [
+          { value: "paycheck_to_paycheck", en: "Money shows up, then it leaves without saying goodbye", zh: "薪水來一下就花掉，好像從來沒發生" },
           { value: "small_margin", en: "Small surplus, loud anxiety", zh: "結餘薄薄一片，焦慮厚厚一疊" },
-          { value: "real_buffer", en: "I enjoy life while someone else pays the bills", zh: "我負責快樂，帳單交給別人" }
+          { value: "real_buffer", en: "I enjoy life while someone else pays the bills", zh: "我負責快樂過生活，帳單交給別人去處理" }
         ]}
       ]
     },
@@ -689,17 +790,17 @@
       questions: [
         { id: "P4_Q1", title: { en: "YOUR BIGGEST FUTURE WORRY", zh: "未來最擔心的事" }, options: [
           { value: "money", en: "My life left only instant noodles and a calculator", zh: "泡麵和預算變成預設場景" },
-          { value: "identity", en: "Without a job title, am I just a bonus character in a video game", zh: "沒職稱的我是不是遊戲裡的加購角色，可有可無" },
+          { value: "identity", en: "Without a job title, am I just a bonus character in a video game", zh: "沒職稱的我是不是可有可無" },
           { value: "opportunity", en: "I fear missing the right moment, the same way I fear missing a deadline", zh: "怕錯過時機，像怕錯過期限一樣慌" }
         ]},
         { id: "P4_Q2", title: { en: "WORST CASE PREPARATION", zh: "最糟情況的準備" }, options: [
-          { value: "none", en: "I will improvise like a comedian at an open mic night", zh: "到時候現場發揮，像開放麥即興演出" },
-          { value: "partial", en: "Three browser tabs open: hope, fear, and a spreadsheet", zh: "開三個分頁：希望、害怕、試算表" },
+          { value: "none", en: "I will improvise like a comedian at an open mic night", zh: "到時候現場發揮，像即興演出" },
+          { value: "partial", en: "Three browser tabs open: hope, fear, and a spreadsheet", zh: "瀏覽器開三個分頁來探討：希望、害怕、試算表" },
           { value: "solid", en: "I have Plan B, Plan C, a rich father, rich mother, or well-off older brother as backup, and a cousin who writes code", zh: "有 Plan B、Plan C，還有富爸爸／富媽媽／有錢老哥可當靠山，以及會寫程式的親戚" }
         ]},
         { id: "P4_Q3", title: { en: "FIRST THING AFTER QUITTING", zh: "離職後第一件事" }, options: [
           { value: "rest", en: "Lie flat for a week with all alerts turned off", zh: "先橫躺一週，通知全部關閉" },
-          { value: "travel", en: "Head to the airport before I know the plan", zh: "先到機場，人生方向後補" },
+          { value: "travel", en: "Head to the airport before I know the plan", zh: "先前往機場，目的地之後再想" },
           { value: "build", en: "Open the laptop, quiet the soul, start something new", zh: "開筆電、沉澱一下，開啟一個新專案" }
         ]}
       ]
@@ -867,18 +968,48 @@
     el.innerHTML = "";
     const keys = ["outcome.a.key", "outcome.b.key", "outcome.c.key", "outcome.d.key"];
     RESULT_OUTCOMES.forEach((item, i) => {
+      const isYours = lastBandIndex !== null && i === lastBandIndex;
       const card = document.createElement("div");
-      card.className = "outcome-card";
+      card.className =
+        "outcome-card" +
+        (isYours ? " outcome-card--your-band" : " outcome-card--label-only");
       const k = document.createElement("div");
       k.className = "outcome-key";
       k.textContent = t(keys[i]);
-      const p = document.createElement("p");
-      p.className = "outcome-body";
-      p.textContent = lang === LANG.EN ? item.body.en : item.body.zh;
       card.appendChild(k);
-      card.appendChild(p);
+      if (isYours) {
+        const p = document.createElement("p");
+        p.className = "outcome-body";
+        p.textContent = lang === LANG.EN ? item.body.en : item.body.zh;
+        card.appendChild(p);
+      }
       el.appendChild(card);
     });
+
+    const bandEl = $("score-band-line");
+    if (bandEl && lastBandIndex !== null) {
+      const sep = lang === LANG.EN ? ": " : "：";
+      bandEl.textContent = t("score.bandPrefix") + sep + t(keys[lastBandIndex]);
+    } else if (bandEl) {
+      bandEl.textContent = "";
+    }
+    updateScorePixelGif();
+  }
+
+  function updateScorePixelGif() {
+    const wrap = $("score-pixel-wrap");
+    const img = $("score-pixel-gif");
+    if (!wrap || !img) return;
+    if (lastBandIndex === null || lastBandIndex < 0 || lastBandIndex > 3) {
+      wrap.classList.add("hidden");
+      img.removeAttribute("src");
+      return;
+    }
+    wrap.classList.remove("hidden");
+    const path = PIXEL_GIFS.results[lastBandIndex];
+    if (img.getAttribute("src") !== path) {
+      img.src = path;
+    }
   }
 
   function tryAdvancePhase() {
@@ -944,11 +1075,9 @@
     setTimeout(() => {
       clearInterval(tick);
       const total = computeScore();
+      lastScoreTotal = total;
+      lastBandIndex = bandIndexFromScore(total);
       $("score-value").textContent = String(total);
-      $("score-range").textContent =
-        lang === LANG.EN
-          ? "Range for scored questions: 0 to " + MAX_SCORE_TOTAL + "."
-          : "計分題總分範圍：0～" + MAX_SCORE_TOTAL + "。";
       try {
         const url = new URL(window.location.href);
         url.searchParams.set("score", String(total));
@@ -964,6 +1093,9 @@
   function fullRestart() {
     currentPhaseIndex = 0;
     answers = {};
+    lastScoreTotal = null;
+    lastBandIndex = null;
+    updateScorePixelGif();
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete("score");
@@ -997,12 +1129,8 @@
       const lines = t("loading");
       $("loading-line").textContent = (Array.isArray(lines) ? lines : I18N.en.loading)[0];
     }
-    if (!$("screen-score").classList.contains("hidden")) {
+    if (!$("screen-score").classList.contains("hidden") && lastScoreTotal !== null) {
       renderOutcomes();
-      $("score-range").textContent =
-        lang === LANG.EN
-          ? "Range for scored questions: 0 to " + MAX_SCORE_TOTAL + "."
-          : "計分題總分範圍：0～" + MAX_SCORE_TOTAL + "。";
     }
   }
 
